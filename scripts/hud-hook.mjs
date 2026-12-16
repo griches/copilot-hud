@@ -14,7 +14,7 @@
  * event log records Copilot's *internal* shape, which is different and has
  * caused a regression before):
  *
- *   sessionStart         {sessionId, timestamp, cwd}
+ *   sessionStart         {sessionId, timestamp, cwd, source}
  *   userPromptSubmitted  {sessionId, timestamp, cwd, prompt}
  *   preToolUse           {sessionId, timestamp, cwd, toolName, toolArgs}
  *   postToolUse          {sessionId, timestamp, cwd, toolName, toolArgs, toolResult}
@@ -202,6 +202,7 @@ function sessionStart(payload) {
   mkdirSync(COPILOT_HOME, { recursive: true });
   writeState({
     sessionId,
+    startedFresh: payload.source === 'startup' || payload.source === 'new',
     sessionStart: timestampOf(payload),
     cwd: typeof payload.cwd === 'string' ? payload.cwd : '',
     lastPrompt: null,

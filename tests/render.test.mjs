@@ -123,6 +123,41 @@ function hud(file = {}, { raw = false, ...overrides } = {}) {
   return raw ? lines : lines.map(stripAnsi);
 }
 
+test('only a fresh session hides the pre-request context estimate', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'copilot-hud-test-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const start = (source) => {
+    const hook = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hud-hook.mjs'), 'session-start'], {
+      env: { ...process.env, COPILOT_HOME: home },
+      input: JSON.stringify({ sessionId: 's', timestamp: NOW, cwd: home, source }),
+    });
+    assert.equal(hook.status, 0);
+    return JSON.parse(fs.readFileSync(path.join(home, 'hud-state.json'), 'utf8'));
+  };
+  const context = (state, usage = {}) => hud({}, {
+    state,
+    session: {
+      session_id: 's',
+      context_window: {
+        displayed_context_limit: 272000, current_context_tokens: 266700, current_context_used_percentage: 98,
+        last_call_input_tokens: 0, last_call_output_tokens: 0, total_input_tokens: 0, total_output_tokens: 0,
+        ...usage,
+      },
+    },
+  })[1].split(' │ ')[0];
+
+  const fresh = start('startup');
+  assert.equal(context(fresh), 'Ctx ░░░░░░░░░░ 0/272.0k 0%');
+  assert.equal(context(start('new')), 'Ctx ░░░░░░░░░░ 0/272.0k 0%');
+  assert.equal(context(fresh, {
+    current_context_tokens: 37300, current_context_used_percentage: 14, last_call_input_tokens: 41500,
+  }), 'Ctx █░░░░░░░░░ 37.3k/272.0k 14%');
+  for (const state of [start('resume'), start(undefined), { ...fresh, sessionId: 'other' }]) {
+    assert.equal(context(state), 'Ctx ██████████ 266.7k/272.0k 98%');
+  }
+  assert.equal(context(fresh, { total_input_tokens: 100 }), 'Ctx ██████████ 266.7k/272.0k 98%');
+});
+
 test('an empty config still draws the default lines', () => {
   assert.deepEqual(hud(), [
     '[opus-4.6 3x·high] │ proj │ git:(main* ↑2) │ Named │ ⏱ 5m │ +4/-1',
