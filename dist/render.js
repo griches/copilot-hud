@@ -311,12 +311,14 @@ function contextSegments(ctx) {
     const parts = new Map();
     const contextColor = levelColor(thresholds.contextWarn, thresholds.contextCritical, colors.contextOk, colors.contextWarn, colors.contextCritical);
     const ctxLabel = colorize('Ctx', colors.label);
-    // Context bar — prefer live current-context fields (populated from render 1),
-    // fall back to the cumulative/legacy fields when missing.
     const totalSize = cw?.displayed_context_limit ?? cw?.context_window_size;
     if (totalSize) {
-        const pct = cw?.current_context_used_percentage ?? cw?.used_percentage ?? 0;
-        const usedTokens = cw?.current_context_tokens
+        // Before the first request the CLI can count deferred tools in its estimate.
+        const beforeFirstCall = stateMatchesSession(ctx) && ctx.state.startedFresh
+            && cw?.last_call_input_tokens === 0 && cw.last_call_output_tokens === 0
+            && !cw.total_input_tokens && !cw.total_output_tokens;
+        const pct = beforeFirstCall ? 0 : cw?.current_context_used_percentage ?? cw?.used_percentage ?? 0;
+        const usedTokens = beforeFirstCall ? 0 : cw?.current_context_tokens
             ?? (cw?.remaining_tokens !== undefined ? totalSize - cw.remaining_tokens : Math.round((pct * totalSize) / 100));
         const bar = barOf(config, pct, contextColor);
         const color = contextColor(pct);

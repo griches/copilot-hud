@@ -141,7 +141,7 @@ Shows which model you're using, your project path, git branch, session info, and
 ```
 
 ### Context Window and Requests
-A live progress bar showing how much of the **current** context window you're using. Prefers Copilot's live `current_context_used_percentage` / `current_context_tokens` / `displayed_context_limit` fields (populated from the very first render) and falls back to the legacy cumulative fields when unavailable, so the bar is accurate and populated immediately on session start instead of showing `0%` until the first response. Changes color as you approach the limit — green when you have plenty of room, yellow when it's getting tight, red when you're running low. Token breakdown (in/out/cache) is shown in a single segment.
+A live progress bar showing how much of the **current** context window you're using. In a confirmed new session, the bar stays at `0%` until Copilot reports the first call, since the startup estimate can include deferred tools. Resumed sessions show the reported usage immediately. The bar prefers Copilot's live `current_context_used_percentage` / `current_context_tokens` / `displayed_context_limit` fields and falls back to the legacy fields when unavailable. Changes color as you approach the limit — green when you have plenty of room, yellow when it's getting tight, red when you're running low. Token breakdown (in/out/cache) is shown in a single segment.
 
 ```
 Ctx ████░░░░░░ 70.0k/200.0k 35% │ Quota ██████░░░░ 4785/7500 64% · 19d │ Credits 1.42 │ in:1.5M out:12.2k cache:1.4M │ 42 tok/s

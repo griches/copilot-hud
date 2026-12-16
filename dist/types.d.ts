@@ -38,6 +38,7 @@ export interface QuotaState {
 }
 export interface HudState {
     sessionId?: string;
+    startedFresh?: boolean;
     sessionStart?: number;
     cwd?: string;
     lastPrompt?: string;
